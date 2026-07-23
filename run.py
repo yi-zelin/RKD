@@ -112,9 +112,9 @@ test_transform = transforms.Compose([
     normalize
 ])
 
-dataset_train = opts.dataset(opts.data, train=True, transform=train_transform, download=True)
-dataset_train_eval = opts.dataset(opts.data, train=True, transform=test_transform, download=True)
-dataset_eval = opts.dataset(opts.data, train=False, transform=test_transform, download=True)
+dataset_train = opts.dataset(opts.data, train=True, transform=train_transform, download=False)
+dataset_train_eval = opts.dataset(opts.data, train=True, transform=test_transform, download=False)
+dataset_eval = opts.dataset(opts.data, train=False, transform=test_transform, download=False)
 
 print("Number of images in Training Set: %d" % len(dataset_train))
 print("Number of images in Test set: %d" % len(dataset_eval))

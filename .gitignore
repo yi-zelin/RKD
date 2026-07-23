@@ -1,0 +1,4 @@
+/cars196_resnet50_512/
+__pycache__/
+*.log
+.nfs*
