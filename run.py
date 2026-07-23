@@ -137,6 +137,14 @@ if opts.load is not None:
     model.load_state_dict(torch.load(opts.load))
     print("Loaded Model from %s" % opts.load)
 
+if torch.cuda.device_count() > 1:
+    model = torch.nn.DataParallel(model)
+    print("Using %d GPUs with DataParallel" % torch.cuda.device_count())
+
+
+def unwrap(net):
+    return net.module if isinstance(net, torch.nn.DataParallel) else net
+
 criterion = opts.loss(sampler=opts.sample(), margin=opts.margin)
 optimizer = optim.Adam(model.parameters(), lr=opts.lr, weight_decay=1e-5)
 lr_scheduler = optim.lr_scheduler.MultiStepLR(optimizer, milestones=opts.lr_decay_epochs, gamma=opts.lr_decay_gamma)
@@ -203,11 +211,11 @@ else:
             if opts.save_dir is not None:
                 if not os.path.isdir(opts.save_dir):
                     os.mkdir(opts.save_dir)
-                torch.save(model.state_dict(), "%s/%s"%(opts.save_dir, "best.pth"))
+                torch.save(unwrap(model).state_dict(), "%s/%s"%(opts.save_dir, "best.pth"))
         if opts.save_dir is not None:
             if not os.path.isdir(opts.save_dir):
                 os.mkdir(opts.save_dir)
-            torch.save(model.state_dict(), "%s/%s"%(opts.save_dir, "last.pth"))
+            torch.save(unwrap(model).state_dict(), "%s/%s"%(opts.save_dir, "last.pth"))
             with open("%s/result.txt"%opts.save_dir, 'w') as f:
                 f.write("Best Recall@1: %.4f\n" % (best_rec * 100))
                 f.write("Final Recall@1: %.4f\n" % (val_recall * 100))

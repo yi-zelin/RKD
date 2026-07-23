@@ -123,9 +123,9 @@ test_transform = transforms.Compose([
     transforms.ToTensor(),
 ])
 
-dataset_train = opts.dataset(opts.data, train=True, transform=train_transform, download=True)
-dataset_train_eval = opts.dataset(opts.data, train=True, transform=test_transform, download=True)
-dataset_eval = opts.dataset(opts.data, train=False, transform=test_transform, download=True)
+dataset_train = opts.dataset(opts.data, train=True, transform=train_transform, download=False)
+dataset_train_eval = opts.dataset(opts.data, train=True, transform=test_transform, download=False)
+dataset_eval = opts.dataset(opts.data, train=False, transform=test_transform, download=False)
 
 print("Number of images in Training Set: %d" % len(dataset_train))
 print("Number of images in Test set: %d" % len(dataset_eval))
@@ -156,6 +156,16 @@ teacher.load_state_dict(torch.load(opts.teacher_load))
 student = student.cuda()
 teacher = teacher.cuda()
 
+
+def unwrap(net):
+    return net.module if isinstance(net, torch.nn.DataParallel) else net
+
+
+if torch.cuda.device_count() > 1:
+    student = torch.nn.DataParallel(student)
+    teacher = torch.nn.DataParallel(teacher)
+    print("Using %d GPUs with DataParallel" % torch.cuda.device_count())
+
 optimizer = optim.Adam(student.parameters(), lr=opts.lr, weight_decay=1e-5)
 lr_scheduler = optim.lr_scheduler.MultiStepLR(optimizer, milestones=opts.lr_decay_epochs, gamma=opts.lr_decay_gamma)
 
@@ -185,7 +195,7 @@ def train(loader, ep):
         with torch.no_grad():
             t_b1, t_b2, t_b3, t_b4, t_pool, t_e = teacher(teacher_normalize(images), True)
 
-        if isinstance(student.base, backbone.GoogleNet):
+        if isinstance(unwrap(student).base, backbone.GoogleNet):
             assert (opts.at_ratio == 0), "AttentionTransfer cannot be applied on GoogleNet at current implementation."
             e = student(student_normalize(images))
             at_loss = torch.zeros(1, device=e.device)
@@ -260,12 +270,12 @@ for epoch in range(1, opts.epochs+1):
         if opts.save_dir is not None:
             if not os.path.isdir(opts.save_dir):
                 os.mkdir(opts.save_dir)
-            torch.save(student.state_dict(), "%s/%s" % (opts.save_dir, "best.pth"))
+            torch.save(unwrap(student).state_dict(), "%s/%s" % (opts.save_dir, "best.pth"))
 
     if opts.save_dir is not None:
         if not os.path.isdir(opts.save_dir):
             os.mkdir(opts.save_dir)
-        torch.save(student.state_dict(), "%s/%s" % (opts.save_dir, "last.pth"))
+        torch.save(unwrap(student).state_dict(), "%s/%s" % (opts.save_dir, "last.pth"))
         with open("%s/result.txt" % opts.save_dir, 'w') as f:
             f.write('Best Train Recall@1: %.4f\n' % (best_train_rec * 100))
             f.write("Best Test Recall@1: %.4f\n" % (best_val_rec * 100))

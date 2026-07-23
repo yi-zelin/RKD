@@ -1,5 +1,6 @@
 import torchvision
 import torch.nn as nn
+import torchvision.models as models
 
 __all__ = ['ResNet18', 'ResNet50']
 
@@ -33,7 +34,8 @@ class ResNet50(nn.Module):
 
     def __init__(self, pretrained=True):
         super(ResNet50, self).__init__()
-        pretrained = torchvision.models.resnet50(pretrained=pretrained)
+        if pretrained:
+            pretrained = torchvision.models.resnet50(weights=models.ResNet50_Weights.IMAGENET1K_V1)
 
         for module_name in ['conv1', 'bn1', 'relu', 'maxpool', 'layer1', 'layer2', 'layer3', 'layer4', 'avgpool']:
             self.add_module(module_name, getattr(pretrained, module_name))

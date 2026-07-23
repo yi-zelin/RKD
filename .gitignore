@@ -1,4 +1,8 @@
-/cars196_resnet50_512/
+/.vscode/
+
+/cars196*/
+/cub200*/
+/stanford*/
 __pycache__/
 *.log
 .nfs*
